@@ -41,22 +41,17 @@ jobs:
 
       - name: 🚀 运行续期脚本
         env:
-          # ----- 必填账号 -----
+          # ----- 登录账号（必须） -----
           EMAIL: ${{ secrets.EMAIL }}
-          PASSWORD: ${{ secrets.PASSWORD }}      # 🔴 必须去 GitHub Secrets 添加此变量
+          PASSWORD: ${{ secrets.PASSWORD }}
 
-          # ----- Telegram 通知 -----
+          # ----- Telegram 通知（必须） -----
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
 
-          # ----- 代理开关（由 Python 脚本读取） -----
-          IS_PROXY: "true"                       # 开启代理
-          PROXY_SERVER: "socks5://127.0.0.1:1080" # 假设 sing-box 默认监听 1080，若端口不同请修改
-
-          # ----- 其他（原样保留） -----
-          GH_TOKEN: ${{ secrets.GH_TOKEN }}
-          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
-          SESSION_TOKEN: ${{ secrets.SESSION_TOKEN }}
+          # ----- 代理配置（python脚本读取） -----
+          IS_PROXY: "true"
+          PROXY_SERVER: "socks5://127.0.0.1:1080"
         run: |
           xvfb-run --auto-servernum python3 hosting_repo/aclclouds.py
 
