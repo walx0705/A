@@ -1,0 +1,83 @@
+name: Auto Renew Aclclouds
+
+on:
+  schedule:
+    - cron: '0 1 * * *' # 每天UTC 1点 (北京时间9点), 可自行调整
+  workflow_dispatch:
+
+jobs:
+  Renew-bot:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+
+    steps:
+      - name: 拉取私有仓库 hosting
+        uses: actions/checkout@v6
+        with:
+          repository: walx0705/hosting
+          token: ${{ secrets.GH_TOKEN }}
+          path: hosting_repo
+
+      - name: ⚙ 设置 Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: 🛠️ 安装系统依赖和 Python 依赖
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb x11-utils xdotool scrot fonts-noto-cjk jq wget
+          # 🚀 重新启用 Tesseract OCR 引擎和英语语言包
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
+          # 🚀 图像库和 Tesseract 的桥接库
+          pip install seleniumbase requests Pillow pytesseract
+          seleniumbase install chromedriver
+
+      - name: ⚙ 设置代理 (sing-box)
+        continue-on-error: true
+        env:
+          NODE_LINK: ${{ secrets.NODE_LINK }}
+        run: |
+          bash <(wget -qO- https://main.ssss.nyc.mn/setup_proxy.sh)
+
+      - name: 🚀 运行续期脚本
+        env:
+          # ----- 登录账号（必须） -----
+          EMAIL: ${{ secrets.EMAIL }}
+          PASSWORD: ${{ secrets.PASSWORD }}
+
+          # ----- Telegram 通知（必须） -----
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+
+          # ----- 代理配置（python脚本读取） -----
+          IS_PROXY: "true"
+          PROXY_SERVER: "socks5://127.0.0.1:1080"
+        run: |
+          xvfb-run --auto-servernum python3 hosting_repo/aclclouds.py
+
+      - name: 🧽 清理进程和临时文件
+        if: always()
+        run: |
+          pkill -f sing-box || true
+          pkill -f chromedriver || true
+          pkill -f chrome || true
+          pkill -f Xvfb || true
+          rm -f sing-box sing-box-config.json sing-box.log
+
+      - name: 🧹 清理旧的工作流运行记录
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs=$(gh run list --repo "${{ github.repository }}" --workflow="${{ github.workflow }}" --limit=100 --json databaseId --jq '.[].databaseId')
+          count=0
+          for run_id in $runs; do
+            count=$((count + 1))
+            if [ $count -gt 1 ]; then
+              echo "删除运行记录: $run_id"
+              gh run delete $run_id --repo "${{ github.repository }}" || true
+            fi
+          done
