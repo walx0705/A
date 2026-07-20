@@ -29,7 +29,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb x11-utils xdotool scrot fonts-noto-cjk jq wget
-          pip install seleniumbase requests
+          # 🚀 核心修复：安装了 Pillow，让灰度形状匹配成功执行
+          pip install seleniumbase requests Pillow
           seleniumbase install chromedriver
 
       - name: ⚙ 设置代理 (sing-box)
