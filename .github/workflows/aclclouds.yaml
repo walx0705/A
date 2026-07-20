@@ -29,10 +29,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb x11-utils xdotool scrot fonts-noto-cjk jq wget
-          # 🚀 核心修复 1：安装 OCR 引擎 Tesseract 和英语语言包
-          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng
-          # 🚀 核心修复 2：安装 Pillow 图像库和 pytesseract OCR 桥接库
-          pip install seleniumbase requests Pillow pytesseract
+          # 🚀 Vision API 方案：不再需要 Tesseract，仅保留图像处理和网络请求库
+          pip install seleniumbase requests Pillow
           seleniumbase install chromedriver
 
       - name: ⚙ 设置代理 (sing-box)
@@ -47,6 +45,9 @@ jobs:
           # ----- 登录账号（必须） -----
           EMAIL: ${{ secrets.EMAIL }}
           PASSWORD: ${{ secrets.PASSWORD }}
+
+          # ----- Google Vision API 密钥（必须！） -----
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
 
           # ----- Telegram 通知（必须） -----
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
